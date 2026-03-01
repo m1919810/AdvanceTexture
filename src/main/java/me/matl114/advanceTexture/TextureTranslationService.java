@@ -15,7 +15,11 @@ import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
 import com.github.retrooper.packetevents.protocol.nbt.NBTInt;
 import com.github.retrooper.packetevents.protocol.nbt.NBTString;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.recipe.RecipeDisplayEntry;
 import com.github.retrooper.packetevents.protocol.recipe.data.MerchantOffer;
+import com.github.retrooper.packetevents.protocol.recipe.display.FurnaceRecipeDisplay;
+import com.github.retrooper.packetevents.protocol.recipe.display.RecipeDisplay;
+import com.github.retrooper.packetevents.protocol.recipe.display.slot.SlotDisplay;
 import com.github.retrooper.packetevents.resources.ResourceLocation;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClickWindow;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCreativeInventoryAction;
@@ -23,9 +27,11 @@ import com.github.retrooper.packetevents.wrapper.play.server.*;
 import com.google.common.base.Preconditions;
 import lombok.Getter;
 import me.matl114.matlib.core.Manager;
+import me.matl114.matlib.utils.reflect.ReflectUtils;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.Plugin;
 
+import java.lang.reflect.Method;
 import java.util.*;
 import java.util.function.Function;
 
@@ -283,7 +289,24 @@ public class TextureTranslationService extends PacketListenerAbstract implements
                 wrapper.setMerchantOffers(offers);
                 event.markForReEncode(true);
             }
+        }else if(packetType == PacketType.Play.Server.UPDATE_ADVANCEMENTS){
+            WrapperPlayServerUpdateAdvancements wrapper = new WrapperPlayServerUpdateAdvancements(event);
+            boolean changed = false;
+            for (var adv : wrapper.getAddedAdvancements()){
+                var item = adv.getAdvancement().getDisplay();
+                if(item != null){
+                    changed = true;
+                    result = tryMockId(item.getIcon(), event.getServerVersion());
+                    if(result != null){
+                        item.setIcon(result);
+                    }
+                }
+            }
+            if(changed){
+                event.markForReEncode(true);
+            }
         }
+        //todo: add recipe translation
     }
 
 
